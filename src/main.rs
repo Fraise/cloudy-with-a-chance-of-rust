@@ -41,6 +41,7 @@ extern crate alloc;
 const SSID: &str = env!("SSID");
 const PASSWORD: &str = env!("PASSWORD");
 const API_KEY: &str = env!("API_KEY");
+const LOCATION: &str = env!("LOCATION");
 
 // This creates a default app-descriptor required by the esp-idf bootloader.
 // For more information see: <https://docs.espressif.com/projects/esp-idf/en/stable/esp32/api-reference/system/app_image_format.html#application-description>
@@ -131,7 +132,7 @@ async fn main(spawner: Spawner) -> ! {
         rprintln!("connected to wifi, got IP: {}", config.address);
     }
 
-    let mut weather_client = weatherapi::new_client(stack, API_KEY);
+    let mut weather_client = weatherapi::new_client(stack, LOCATION, API_KEY);
 
     loop {
         let mut ok = false;

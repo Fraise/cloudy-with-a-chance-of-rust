@@ -29,9 +29,10 @@ pub struct WeatherAPIClient<'a> {
     /// live in `.bss` and never in the task stack frame: a frame this size
     /// overflows the stack before the first request is even sent.
     rx_buffer: &'a mut [u8],
+    location: &'a str,
 }
 
-pub fn new_client(stack: Stack<'static>, api_key: &'static str) -> WeatherAPIClient<'static> {
+pub fn new_client(stack: Stack<'static>, location: &'static str, api_key: &'static str) -> WeatherAPIClient<'static> {
     let tcp_client = mk_static!(
         TcpClient<'static, 1, 1500, 1500>,
         TcpClient::new(
@@ -59,6 +60,7 @@ pub fn new_client(stack: Stack<'static>, api_key: &'static str) -> WeatherAPICli
         http_client,
         api_key,
         rx_buffer,
+        location,
     }
 }
 
@@ -69,9 +71,11 @@ impl<'a> WeatherAPIClient<'a> {
     }
 
     async fn request_forecast(&mut self) -> Result<WeatherData, WeatherError> {
-        let mut url =
-            "https://api.weatherapi.com/v1/forecast.json?q=Montreal&days=1&aqi=no&alerts=no&key="
-                .to_string();
+        // `days=2` so the hourly strip still has five entries late in the day,
+        // when the remainder of today's hours is shorter than the strip.
+        let mut url = "https://api.weatherapi.com/v1/forecast.json?q=".to_string();
+        url.push_str(&self.location.replace(' ', "%20"));
+        url.push_str("&days=2&aqi=no&alerts=no&key=");
         url.push_str(self.api_key);
 
         let mut builder = self.http_client.request(Method::GET, url.as_str()).await?;

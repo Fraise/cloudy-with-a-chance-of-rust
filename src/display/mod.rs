@@ -245,6 +245,9 @@ pub fn setup_display<'a>(
     display
 }
 
+/// Hourly columns that fit across the 250 px panel: 5 columns, 50 px apiece.
+const MAX_HOURS: usize = 5;
+
 pub struct Dashboard {
     day_forecast: String,
     icon_name: String,
@@ -282,10 +285,17 @@ impl Dashboard {
         icon_name.push_str(".bmp");
 
         let mut next_hours: Vec<Hour> = Vec::new();
-        let mut max_hours = 5;
 
-        for h in weather_data.forecast.forecastday.first().unwrap().hour.iter() {
-            if max_hours == 0 {
+        // Walk every forecast day in order and keep the first `MAX_HOURS` hours
+        // that are still ahead of the location's local time, so the strip stays
+        // full when the query is made late in the day.
+        for h in weather_data
+            .forecast
+            .forecastday
+            .iter()
+            .flat_map(|day| day.hour.iter())
+        {
+            if next_hours.len() == MAX_HOURS {
                 break;
             }
 
@@ -300,8 +310,6 @@ impl Dashboard {
                     icon_name: ic,
                     snow_cm: h.snow_cm,
                 });
-
-                max_hours -= 1;
             }
         }
 

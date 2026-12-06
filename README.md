@@ -66,7 +66,7 @@ in this directory.
 
 ### 2. Set the required environment variables
 
-The firmware reads three values at compile time from the environment, so they
+The firmware reads four values at compile time from the environment, so they
 must be exported in the same shell where you run `cargo`:
 
 | Variable   | Purpose                                                         |
@@ -74,11 +74,17 @@ must be exported in the same shell where you run `cargo`:
 | `SSID`     | Wi-Fi network name (2.4 GHz)                                    |
 | `PASSWORD` | Wi-Fi WPA2 passphrase                                           |
 | `API_KEY`  | WeatherAPI.com API key ([sign up](https://www.weatherapi.com/)) |
+| `LOCATION` | Place to forecast: `Montreal`, `45.5,-73.5` or `id:XXXX`        |
+
+`LOCATION` is passed straight to WeatherAPI's `q` parameter, so any form that
+API accepts works. Spaces are percent-encoded for you, e.g.
+`export LOCATION="New York"`.
 
 ```bash
 export SSID="your-wifi-ssid"
 export PASSWORD="your-wifi-password"
 export API_KEY="your-weatherapi-key"
+export LOCATION="Montreal"
 ```
 
 A free WeatherAPI.com tier is sufficient for the current forecast endpoint
