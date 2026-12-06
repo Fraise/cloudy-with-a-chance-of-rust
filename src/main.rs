@@ -135,12 +135,9 @@ async fn main(spawner: Spawner) -> ! {
     let mut weather_client = weatherapi::new_client(stack, LOCATION, API_KEY);
 
     loop {
-        let mut ok = false;
-
-        while !ok {
+        loop {
             match weather_client.get_forecast().await {
                 Ok(forecast) => {
-                    ok = true;
                     let dashboard = display::Dashboard::from_weather_data(&forecast);
 
                     display.wake().unwrap();
@@ -148,6 +145,7 @@ async fn main(spawner: Spawner) -> ! {
                     display.draw_dashboard(dashboard);
                     display.flush().unwrap();
                     display.sleep().unwrap();
+                    break
                 }
                 Err(err) => {
                     rprintln!("failed to get weather data: {:?}", err);
