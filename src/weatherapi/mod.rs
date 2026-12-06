@@ -23,6 +23,11 @@ macro_rules! mk_static {
 pub struct WeatherAPIClient<'a> {
     http_client: HttpClient<'a, TcpClient<'a, 1, 1500, 1500>, DnsSocket<'a>>,
     api_key: &'a str,
+    /// Working buffer handed to `reqwless` for the whole request/response
+    /// exchange. Backed by a `StaticCell` in `new_client` so that these bytes
+    /// live in `.bss` and never in the task stack frame: a frame this size
+    /// overflows the stack before the first request is even sent.
+    rx_buffer: &'a mut [u8],
 }
 
 pub fn new_client(stack: Stack<'static>, api_key: &'static str) -> WeatherAPIClient<'static> {
@@ -47,16 +52,17 @@ pub fn new_client(stack: Stack<'static>, api_key: &'static str) -> WeatherAPICli
 
     let http_client = HttpClient::new_with_tls(tcp_client, dns_client, tls_config);
 
+    let rx_buffer = mk_static!([u8; 64 * 1024], [0; 64 * 1024]);
+
     WeatherAPIClient {
         http_client,
         api_key,
+        rx_buffer,
     }
 }
 
 impl<'a> WeatherAPIClient<'a> {
     pub async fn get_forecast(&mut self) -> Result<WeatherData, WeatherError> {
-        let mut rx_buf = [0u8; 64 * 1024];
-
         let mut url =
             "https://api.weatherapi.com/v1/forecast.json?q=Montreal&days=1&aqi=no&alerts=no&key="
                 .to_string();
@@ -64,7 +70,7 @@ impl<'a> WeatherAPIClient<'a> {
 
         let mut builder = self.http_client.request(Method::GET, url.as_str()).await?;
 
-        let response = builder.send(&mut rx_buf).await?;
+        let response = builder.send(&mut self.rx_buffer).await?;
 
         if !response.status.is_successful() {
             return Err(WeatherError::HttpStatus(response.status));
@@ -82,35 +88,63 @@ pub struct HourForecast {
     pub time_epoch: i64,
     pub time: String,
     pub temp_c: f64,
-    pub temp_f: f64,
     pub is_day: i64,
     pub condition: Condition,
+    #[serde(default)]
+    pub temp_f: f64,
+    #[serde(default)]
     pub wind_mph: f64,
+    #[serde(default)]
     pub wind_kph: f64,
+    #[serde(default)]
     pub wind_degree: i64,
+    #[serde(default)]
     pub wind_dir: String,
+    #[serde(default)]
     pub pressure_mb: f64,
+    #[serde(default)]
     pub pressure_in: f64,
+    #[serde(default)]
     pub precip_mm: f64,
+    #[serde(default)]
     pub precip_in: f64,
+    #[serde(default)]
     pub snow_cm: f64,
+    #[serde(default)]
     pub humidity: i64,
+    #[serde(default)]
     pub cloud: i64,
+    #[serde(default)]
     pub feelslike_c: f64,
+    #[serde(default)]
     pub feelslike_f: f64,
+    #[serde(default)]
     pub windchill_c: f64,
+    #[serde(default)]
     pub windchill_f: f64,
+    #[serde(default)]
     pub heatindex_c: f64,
+    #[serde(default)]
     pub heatindex_f: f64,
+    #[serde(default)]
     pub dewpoint_c: f64,
+    #[serde(default)]
     pub dewpoint_f: f64,
+    #[serde(default)]
     pub will_it_rain: i64,
+    #[serde(default)]
     pub chance_of_rain: i64,
+    #[serde(default)]
     pub will_it_snow: i64,
+    #[serde(default)]
     pub chance_of_snow: i64,
+    #[serde(default)]
     pub vis_km: f64,
+    #[serde(default)]
     pub vis_miles: f64,
+    #[serde(default)]
     pub gust_mph: f64,
+    #[serde(default)]
     pub gust_kph: f64,
     // pub uv: _,
     // pub short_rad: _,
@@ -120,7 +154,8 @@ pub struct HourForecast {
 }
 
 #[allow(dead_code)]
-#[derive(Deserialize)]
+#[derive(Deserialize, Default)]
+#[serde(default)]
 pub struct Astro {
     pub sunrise: String,
     pub sunset: String,
@@ -136,24 +171,41 @@ pub struct Astro {
 #[derive(Deserialize)]
 pub struct Day {
     pub maxtemp_c: f64,
-    pub maxtemp_f: f64,
     pub mintemp_c: f64,
-    pub mintemp_f: f64,
-    pub avgtemp_c: f64,
-    pub avgtemp_f: f64,
-    pub maxwind_mph: f64,
-    pub maxwind_kph: f64,
-    pub totalprecip_mm: f64,
-    pub totalprecip_in: f64,
-    pub totalsnow_cm: f64,
-    pub avgvis_km: f64,
-    pub avgvis_miles: f64,
-    pub avghumidity: i64,
-    pub daily_will_it_rain: i64,
-    pub daily_chance_of_rain: i64,
-    pub daily_will_it_snow: i64,
-    pub daily_chance_of_snow: i64,
     pub condition: Condition,
+    #[serde(default)]
+    pub maxtemp_f: f64,
+    #[serde(default)]
+    pub mintemp_f: f64,
+    #[serde(default)]
+    pub avgtemp_c: f64,
+    #[serde(default)]
+    pub avgtemp_f: f64,
+    #[serde(default)]
+    pub maxwind_mph: f64,
+    #[serde(default)]
+    pub maxwind_kph: f64,
+    #[serde(default)]
+    pub totalprecip_mm: f64,
+    #[serde(default)]
+    pub totalprecip_in: f64,
+    #[serde(default)]
+    pub totalsnow_cm: f64,
+    #[serde(default)]
+    pub avgvis_km: f64,
+    #[serde(default)]
+    pub avgvis_miles: f64,
+    #[serde(default)]
+    pub avghumidity: i64,
+    #[serde(default)]
+    pub daily_will_it_rain: i64,
+    #[serde(default)]
+    pub daily_chance_of_rain: i64,
+    #[serde(default)]
+    pub daily_will_it_snow: i64,
+    #[serde(default)]
+    pub daily_chance_of_snow: i64,
+    #[serde(default)]
     pub uv: f64,
 }
 
@@ -183,42 +235,76 @@ pub struct Condition {
 #[allow(dead_code)]
 #[derive(Deserialize)]
 pub struct Current {
-    pub last_updated_epoch: i64,
-    pub last_updated: String,
     pub temp_c: f64,
-    pub temp_f: f64,
     pub is_day: i64,
     pub condition: Condition,
+    #[serde(default)]
+    pub last_updated_epoch: i64,
+    #[serde(default)]
+    pub last_updated: String,
+    #[serde(default)]
+    pub temp_f: f64,
+    #[serde(default)]
     pub wind_mph: f64,
+    #[serde(default)]
     pub wind_kph: f64,
+    #[serde(default)]
     pub wind_degree: i64,
+    #[serde(default)]
     pub wind_dir: String,
+    #[serde(default)]
     pub pressure_mb: f64,
+    #[serde(default)]
     pub pressure_in: f64,
+    #[serde(default)]
     pub precip_mm: f64,
+    #[serde(default)]
     pub precip_in: f64,
+    #[serde(default)]
     pub humidity: i64,
+    #[serde(default)]
     pub cloud: i64,
+    #[serde(default)]
     pub feelslike_c: f64,
+    #[serde(default)]
     pub feelslike_f: f64,
+    #[serde(default)]
     pub windchill_c: f64,
+    #[serde(default)]
     pub windchill_f: f64,
+    #[serde(default)]
     pub heatindex_c: f64,
+    #[serde(default)]
     pub heatindex_f: f64,
+    #[serde(default)]
     pub dewpoint_c: f64,
+    #[serde(default)]
     pub dewpoint_f: f64,
+    #[serde(default)]
     pub vis_km: f64,
+    #[serde(default)]
     pub vis_miles: f64,
+    #[serde(default)]
     pub uv: f64,
+    #[serde(default)]
     pub gust_mph: f64,
+    #[serde(default)]
     pub gust_kph: f64,
+    #[serde(default)]
     pub will_it_rain: i64,
+    #[serde(default)]
     pub chance_of_rain: i64,
+    #[serde(default)]
     pub will_it_snow: i64,
+    #[serde(default)]
     pub chance_of_snow: i64,
+    #[serde(default)]
     pub short_rad: f64,
+    #[serde(default)]
     pub diff_rad: f64,
+    #[serde(default)]
     pub dni: f64,
+    #[serde(default)]
     pub gti: f64,
 }
 #[allow(dead_code)]
@@ -227,7 +313,9 @@ pub struct Location {
     pub name: String,
     pub region: String,
     pub country: String,
+    #[serde(default)]
     pub lat: f64,
+    #[serde(default)]
     pub lon: f64,
     pub tz_id: String,
     pub localtime_epoch: i64,
