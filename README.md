@@ -147,7 +147,7 @@ src/
     condition_icons.rs - maps WeatherAPI condition codes to icon BMPs
   wifi/                - embassy-net Wi-Fi configuration helpers
   icons/               - generated icon index module
-icons/                 - 20 weather condition BMPs (48x48, B/W)
+icons/                 - 16 weather condition BMPs (48x48, B/W)
 build.rs               - esp-idf app descriptor + metadata
 ```
 

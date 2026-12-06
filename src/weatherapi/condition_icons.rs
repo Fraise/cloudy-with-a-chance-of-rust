@@ -31,11 +31,12 @@ pub fn icon_for_with_day(code: i64, is_day: i64) -> &'static str {
         }
 
         // --- Partly cloudy ---
-        // Code 1003 has distinct day/night illustrations, so we honour
-        // `is_day` here too.
+        // Only the day variant has its own illustration. The night artwork
+        // shipped with the icon set is the same crescent moon used for clear
+        // nights, so both night cases resolve to `nights_stay`.
         1003 => {
             if is_day == 0 {
-                "partly_cloudy_night"
+                "nights_stay"
             } else {
                 "partly_cloudy_day"
             }
