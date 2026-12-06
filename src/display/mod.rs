@@ -270,16 +270,14 @@ pub struct Hour {
 
 impl Dashboard {
     pub fn from_weather_data(weather_data: &WeatherData) -> Self {
+        // Today's forecast supplies every headline value on the panel. WeatherAPI
+        // can answer with an empty `forecastday`, so treat that as "no data" and
+        // fall back to neutral values rather than panicking.
+        let today = weather_data.forecast.forecastday.first();
+
         let mut icon_name = icon_for_with_day(
-            weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .condition
-                .code,
-            weather_data.current.is_day
+            today.map(|d| d.day.condition.code).unwrap_or_default(),
+            weather_data.current.is_day,
         )
         .to_string();
         icon_name.push_str(".bmp");
@@ -314,55 +312,20 @@ impl Dashboard {
         }
 
         Dashboard {
-            day_forecast: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day.condition.text.clone(),
+            day_forecast: today
+                .map(|d| d.day.condition.text.clone())
+                .unwrap_or_default(),
             icon_name,
-            max_temp: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .maxtemp_c,
-            min_temp: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .mintemp_c,
-            chance_of_rain: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .daily_chance_of_rain,
-            total_rain_mm: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .totalprecip_mm,
-            chance_of_snow: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .daily_chance_of_snow,
-            total_snow_cm: weather_data
-                .forecast
-                .forecastday
-                .first()
-                .unwrap()
-                .day
-                .totalsnow_cm,
+            max_temp: today.map(|d| d.day.maxtemp_c).unwrap_or_default(),
+            min_temp: today.map(|d| d.day.mintemp_c).unwrap_or_default(),
+            chance_of_rain: today
+                .map(|d| d.day.daily_chance_of_rain)
+                .unwrap_or_default(),
+            total_rain_mm: today.map(|d| d.day.totalprecip_mm).unwrap_or_default(),
+            chance_of_snow: today
+                .map(|d| d.day.daily_chance_of_snow)
+                .unwrap_or_default(),
+            total_snow_cm: today.map(|d| d.day.totalsnow_cm).unwrap_or_default(),
             next_hours,
         }
     }

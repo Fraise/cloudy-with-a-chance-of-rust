@@ -33,7 +33,17 @@ use crate::display::setup_display;
 #[panic_handler]
 fn panic(panic_info: &core::panic::PanicInfo) -> ! {
     rprintln!("{}", panic_info);
-    loop {}
+
+    // Let the RTT reader drain the message before the reset wipes it; a few
+    // tens of milliseconds at 160 MHz. `black_box` stops the loop being elided.
+    for i in 0..1_000_000u32 {
+        core::hint::black_box(i);
+    }
+
+    // Reboot instead of spinning forever: a transient fault (an SPI glitch, a
+    // dropped fetch) recovers on the next boot, and a deterministic one shows
+    // up as a reboot loop with the panic repeated on RTT.
+    esp_hal::system::software_reset()
 }
 
 extern crate alloc;
