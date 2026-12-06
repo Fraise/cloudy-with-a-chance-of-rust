@@ -6,6 +6,7 @@ use core::fmt;
 use embassy_net::Stack;
 use embassy_net::dns::DnsSocket;
 use embassy_net::tcp::client::{TcpClient, TcpClientState};
+use embassy_time::{Duration, with_timeout};
 use reqwless::client::{HttpClient, TlsConfig};
 use reqwless::request::Method;
 use reqwless::response::StatusCode;
@@ -63,6 +64,11 @@ pub fn new_client(stack: Stack<'static>, api_key: &'static str) -> WeatherAPICli
 
 impl<'a> WeatherAPIClient<'a> {
     pub async fn get_forecast(&mut self) -> Result<WeatherData, WeatherError> {
+        with_timeout(Duration::from_secs(30), self.request_forecast()).await
+            .unwrap_or_else(|_| Err(WeatherError::Timeout))
+    }
+
+    async fn request_forecast(&mut self) -> Result<WeatherData, WeatherError> {
         let mut url =
             "https://api.weatherapi.com/v1/forecast.json?q=Montreal&days=1&aqi=no&alerts=no&key="
                 .to_string();
@@ -335,6 +341,8 @@ pub enum WeatherError {
     #[allow(dead_code)]
     HttpStatus(StatusCode),
     Json(serde_json::Error), // deserialization failure
+    /// The request did not finish within the timeout.
+    Timeout,
 }
 
 impl From<reqwless::Error> for WeatherError {
@@ -355,6 +363,7 @@ impl fmt::Display for WeatherError {
             WeatherError::Http(e) => write!(f, "http error: {e:?}"),
             WeatherError::HttpStatus(_) => write!(f, "http status: {:?}", self),
             WeatherError::Json(e) => write!(f, "json error: {e}"),
+            WeatherError::Timeout => write!(f, "request timed out"),
         }
     }
 }

@@ -140,8 +140,6 @@ async fn main(spawner: Spawner) -> ! {
             match weather_client.get_forecast().await {
                 Ok(forecast) => {
                     ok = true;
-                    rprintln!("today's temp is {}", forecast.current.temp_c);
-
                     let dashboard = display::Dashboard::from_weather_data(&forecast);
 
                     display.wake().unwrap();
