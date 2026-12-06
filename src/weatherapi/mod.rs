@@ -365,7 +365,7 @@ impl fmt::Display for WeatherError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             WeatherError::Http(e) => write!(f, "http error: {e:?}"),
-            WeatherError::HttpStatus(_) => write!(f, "http status: {:?}", self),
+            WeatherError::HttpStatus(status) => write!(f, "http status: {status:?}"),
             WeatherError::Json(e) => write!(f, "json error: {e}"),
             WeatherError::Timeout => write!(f, "request timed out"),
         }

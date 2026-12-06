@@ -145,6 +145,11 @@ async fn main(spawner: Spawner) -> ! {
                     display.draw_dashboard(dashboard);
                     display.flush().unwrap();
                     display.sleep().unwrap();
+                    rprintln!(
+                        "{}, {:.1}C",
+                        forecast.current.condition.text,
+                        forecast.current.temp_c
+                    );
                     break
                 }
                 Err(err) => {

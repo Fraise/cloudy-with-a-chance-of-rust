@@ -82,16 +82,25 @@ fn generate_icon_array() {
 
     generated_code.push_str("pub static ICONS: &[(&str, &[u8])] = &[\n");
 
+    let mut names: Vec<String> = Vec::new();
     if let Ok(entries) = fs::read_dir(icon_dir) {
         for entry in entries.flatten() {
-            let path = entry.path();
-            if let Some(file_name) = path.file_name().and_then(|f| f.to_str()) {
-                generated_code.push_str(&format!(
-                    "    (\"{}\", include_bytes!(\"{}/{}\")),\n",
-                    file_name, "../../icons", file_name
-                ));
+            let name = entry.file_name();
+            if let Some(name) = name.to_str() {
+                names.push(name.to_owned());
             }
         }
+    }
+
+    // `read_dir` yields entries in filesystem order, which varies between
+    // machines and filesystems. Sort so the generated array, and therefore the
+    // linked binary, is identical everywhere.
+    names.sort();
+
+    for name in &names {
+        generated_code.push_str(&format!(
+            "    (\"{name}\", include_bytes!(\"../../icons/{name}\")),\n"
+        ));
     }
 
     generated_code.push_str("];\n");

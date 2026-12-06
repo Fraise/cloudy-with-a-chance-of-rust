@@ -2,7 +2,7 @@
 
 A weather-station firmware written in Rust for the **ESP32-C6**. It connects to
 Wi-Fi, fetches the current forecast from the [WeatherAPI.com](https://www.weatherapi.com/)
-service, and renders the result on a **Waveshare 2.13" e-Paper HAT (B)**
+service, and renders the result on a **Waveshare 2.13" e-Paper HAT**
 (250×122, black & white).
 
 The runtime is built on [embassy](https://embassy.dev/) (async/await on the
@@ -15,7 +15,7 @@ Weather condition icons are pre-rasterized BMPs bundled in `icons/`.
 
 - **[Waveshare ESP32-C6-DevKit-N8](https://docs.waveshare.com/ESP32-C6-DevKit-N8)**
   (or any ESP32-C6 board with Wi-Fi and an exposed SPI-capable GPIO header).
-- **[Waveshare 2.13" e-Paper HAT (B)](https://www.waveshare.com/wiki/2.13inch_e-Paper_HAT_(B)_Manual)**,
+- **[Waveshare 2.13" e-Paper HAT](https://www.waveshare.com/wiki/2.13inch_e-Paper_HAT_Manual)**,
   250×122 resolution, black & white.
 - A USB cable to power the board and flash firmware.
 
@@ -154,7 +154,7 @@ build.rs               - esp-idf app descriptor + metadata
 ## References
 
 - [Waveshare ESP32-C6 dev kit doc](https://docs.waveshare.com/ESP32-C6-DEV-KIT-N8)
-- [Waveshare e-Paper doc](https://www.waveshare.com/wiki/2.13inch_e-Paper_HAT_(B)_Manual)
+- [Waveshare e-Paper doc](https://www.waveshare.com/wiki/2.13inch_e-Paper_HAT_Manual)
 - [Wifi connection example](https://github.com/esp-rs/esp-hal/blob/esp-hal-v1.1.0/examples/wifi/embassy_dhcp/src/main.rs)
 - [probe-rs](https://probe.rs/)
 
