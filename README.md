@@ -111,8 +111,7 @@ run is via `cargo run`. Install it first:
 
 ```bash
 # Install probe-rs (provides the `probe-rs` CLI used as the cargo runner)
-curl -fsSL https://probe.rs/install | sh
-```
+curl --proto '=https' --tlsv1.2 -LsSf https://github.com/probe-rs/probe-rs/releases/latest/download/probe-rs-tools-installer.sh | sh```
 
 Connect the ESP32-C6 over USB, then:
 
@@ -121,20 +120,13 @@ Connect the ESP32-C6 over USB, then:
 cargo run --release
 
 # Or just flash without launching a debug session
-probe-rs run --chip=esp32c6 target/riscv32imac-unknown-none-elf/release/cloudy-with-a-chance-of-rust
+probe-rs download --chip=esp32c6 --reset target/riscv32imac-unknown-none-elf/release/cloudy-with-a-chance-of-rust
 ```
 
 `probe-rs` uses the on-board USB-serial/JTAG bridge on the ESP32-C6 — no
 external programmer is needed. The default config also passes
 `--preverify`, `--always-print-stacktrace`, and `--no-location`, which makes
 panics easier to read in the RTT log.
-
-If you prefer [espflash](https://github.com/esp-rs/espflash):
-
-```bash
-cargo install espflash
-espflash flash --chip esp32c6 target/riscv32imac-unknown-none-elf/release/cloudy-with-a-chance-of-rust
-```
 
 ## Project layout
 
