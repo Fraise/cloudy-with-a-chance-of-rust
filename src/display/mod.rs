@@ -193,14 +193,14 @@ where
 
             if h.snow_cm > 0.0 {
                 self.draw_text(
-                    format!("{}cm", h.snow_cm as i64).as_str(),
+                    precip_label(h.snow_cm, "cm").as_str(),
                     FONT_8X13,
                     offset,
                     74,
                 );
             } else {
                 self.draw_text(
-                    format!("{}mm", h.rain_mm as i64).as_str(),
+                    precip_label(h.rain_mm, "mm").as_str(),
                     FONT_8X13,
                     offset,
                     74,
@@ -247,6 +247,16 @@ pub fn setup_display<'a>(
 
 /// Hourly columns that fit across the 250 px panel: 5 columns, 50 px apiece.
 const MAX_HOURS: usize = 5;
+
+fn precip_label(value: f64, unit: &str) -> String {
+    let shown = if value > 0.0 && value < 0.1 {
+        0.1
+    } else {
+        value
+    };
+
+    format!("{:.1}{}", shown, unit)
+}
 
 pub struct Dashboard {
     day_forecast: String,
